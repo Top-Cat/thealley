@@ -2,6 +2,7 @@ package uk.co.thomasc.thealley.devices.wiim
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import mu.KLogging
 import nl.adaptivity.xmlutil.XmlException
@@ -17,6 +18,9 @@ import uk.co.thomasc.thealley.devices.types.WiimConfig
 
 @Serializable
 data class UpnpUpdate(
+    val host: String,
+    val name: String,
+    val model: String,
     @SerialName("LastChange")
     val lastChange: String
 )
@@ -40,7 +44,9 @@ class WiimDevice(id: Int, config: WiimConfig, state: EmptyState, stateStore: ISt
 
                 logger.info { "[$uuid] TransportState -> $newState" }
 
-                bus.emit(WiimEvent(uuid, newState))
+                bus.emit(WiimEvent(uuid, msg.name, newState))
+            } catch (e: SerializationException) {
+                logger.error(e) { "[$type] ${msg.lastChange}" }
             } catch (e: XmlException) {
                 logger.error(e) { "[$type] ${msg.lastChange}" }
             }
@@ -52,4 +58,4 @@ class WiimDevice(id: Int, config: WiimConfig, state: EmptyState, stateStore: ISt
     }
 }
 
-data class WiimEvent(val uuid: String, val state: TransportState) : IAlleyEvent
+data class WiimEvent(val uuid: String, val name: String, val state: TransportState) : IAlleyEvent
