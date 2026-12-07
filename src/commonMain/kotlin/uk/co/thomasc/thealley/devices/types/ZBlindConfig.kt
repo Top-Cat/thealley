@@ -18,6 +18,7 @@ data class ZBlindConfig(
     IConfigEditable<ZBlindConfig> by SimpleConfigEditable(
         listOf(
             ZBlindConfig::name.fieldEditor("Name") { c, n -> c.copy(name = n) },
+            ZBlindConfig::deviceId.fieldEditor("Device ID") { c, n -> c.copy(deviceId = n) },
             ZBlindConfig::prefix.fieldEditor("MQTT Prefix") { c, n -> c.copy(prefix = n) }
         )
     ) {

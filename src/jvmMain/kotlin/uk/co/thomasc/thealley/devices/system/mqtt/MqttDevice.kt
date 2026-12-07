@@ -17,13 +17,13 @@ class MqttDevice(id: Int, config: MqttConfig, state: EmptyState, stateStore: ISt
     AlleyDevice<MqttDevice, MqttConfig, EmptyState>(id, config, state, stateStore) {
 
     private val connectionOptions = MqttConnectOptions().apply {
-        serverURIs = arrayOf("tcp://${config.host}:1883")
+        serverURIs = arrayOf("tcp://10.2.238.145:1883")
         userName = config.user
         password = config.pass.toCharArray()
         maxInflight = 50
         isAutomaticReconnect = true
     }
-    private val client = MqttClient("tcp://${config.host}:1883", config.clientId + suffix)
+    private val client = MqttClient("tcp://10.2.238.145:1883", config.clientId + suffix)
 
     override suspend fun init(bus: AlleyEventBusShim) {
         client.setCallback(object : MqttCallbackExtended {

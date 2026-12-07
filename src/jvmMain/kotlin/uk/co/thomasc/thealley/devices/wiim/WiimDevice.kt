@@ -11,7 +11,7 @@ import uk.co.thomasc.thealley.alleyJson
 import uk.co.thomasc.thealley.devices.AlleyDevice
 import uk.co.thomasc.thealley.devices.AlleyEventBusShim
 import uk.co.thomasc.thealley.devices.IStateUpdater
-import uk.co.thomasc.thealley.devices.state.EmptyState
+import uk.co.thomasc.thealley.devices.state.wiim.WiimState
 import uk.co.thomasc.thealley.devices.system.IAlleyEvent
 import uk.co.thomasc.thealley.devices.system.mqtt.MqttMessageEvent
 import uk.co.thomasc.thealley.devices.types.WiimConfig
@@ -25,8 +25,8 @@ data class UpnpUpdate(
     val lastChange: String
 )
 
-class WiimDevice(id: Int, config: WiimConfig, state: EmptyState, stateStore: IStateUpdater<EmptyState>) :
-    AlleyDevice<WiimDevice, WiimConfig, EmptyState>(id, config, state, stateStore) {
+class WiimDevice(id: Int, config: WiimConfig, state: WiimState, stateStore: IStateUpdater<WiimState>) :
+    AlleyDevice<WiimDevice, WiimConfig, WiimState>(id, config, state, stateStore) {
 
     override suspend fun init(bus: AlleyEventBusShim) {
         bus.handle<MqttMessageEvent> { ev ->
@@ -34,17 +34,26 @@ class WiimDevice(id: Int, config: WiimConfig, state: EmptyState, stateStore: ISt
 
             if (parts.size < 3 || parts[0] != "upnp" || parts[2] != "urn:upnp-org:serviceId:AVTransport") return@handle
             val uuid = parts[1].lowercase().removePrefix("uuid:")
+            if (uuid != config.deviceId) return@handle
             val type = parts[2]
 
             val msg = alleyJson.decodeFromString<UpnpUpdate>(ev.payload)
 
             try {
                 val change = xml.decodeFromString<UpnpEvent>(msg.lastChange)
-                val newState = change.transportState() ?: return@handle
+                val newState = change.instance.transportState?.value ?: state.state
+                val newInput = change.instance.playbackStorageMedium?.value ?: state.input
 
-                logger.info { "[$uuid] TransportState -> $newState" }
+                val hasMetadata = change.instance.currentTrackMetaData?.value != null
+                val metadata = change.instance.currentTrackMetaData?.value?.let {
+                    xml.decodeFromString<TrackMetaData>(it)
+                }
+                val artist = if (hasMetadata) metadata?.item?.artist else state.artist
+                val track = if (hasMetadata) metadata?.item?.title else state.track
 
-                bus.emit(WiimEvent(uuid, msg.name, newState))
+                updateState(state.copy(state = newState, input = newInput, artist = artist, track = track))
+
+                bus.emit(WiimEvent(uuid, msg.name, newState, newInput))
             } catch (e: SerializationException) {
                 logger.error(e) { "[$type] ${msg.lastChange}" }
             } catch (e: XmlException) {
@@ -58,4 +67,4 @@ class WiimDevice(id: Int, config: WiimConfig, state: EmptyState, stateStore: ISt
     }
 }
 
-data class WiimEvent(val uuid: String, val name: String, val state: TransportState) : IAlleyEvent
+data class WiimEvent(val uuid: String, val name: String, val state: TransportState, val input: PlaybackStorageMedium) : IAlleyEvent

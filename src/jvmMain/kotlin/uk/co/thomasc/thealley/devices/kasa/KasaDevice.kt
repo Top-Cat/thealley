@@ -68,7 +68,7 @@ abstract class KasaDevice<X : KasaData, T : AlleyDevice<T, U, V>, U : IKasaConfi
             parseSysInfo(serializer, it)
         }
 
-    protected inline fun <reified T : KasaResponse<U>, U> parseSysInfo(json: String) = parseSysInfo(serializer<T>(), json)
+    protected inline fun <reified T : KasaResponse<U>, U : KasaData> parseSysInfo(json: String) = parseSysInfo(serializer<T>(), json)
 
     protected fun <T : KasaResponse<*>> parseSysInfo(serializer: KSerializer<T>, json: String): T? {
         logger.debug { "Received json from kasa - $json" }
