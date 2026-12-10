@@ -1,6 +1,8 @@
 package uk.co.thomasc.thealley.devices.wiim
 
 import io.ktor.client.request.get
+import io.ktor.http.URLBuilder
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -65,9 +67,18 @@ class WiimDevice(id: Int, config: WiimConfig, state: WiimState, stateStore: ISta
         }
     }
 
-    suspend fun preset(id: Int) =
+    suspend fun preset(id: Int) = apiReq("MCUKeyShortClick:$id")
+    suspend fun setVolume(volume: Int) = apiReq("setPlayerCmd:vol:$volume")
+    suspend fun setInput(source: PlaybackStorageMedium) = apiReq("setPlayerCmd:switchmode:$source")
+
+    private suspend fun apiReq(cmd: String) =
         state.host != null &&
-            insecureClient.get("https://${state.host}/httpapi.asp?command=MCUKeyShortClick:$id").status.isSuccess()
+            insecureClient.get(
+                URLBuilder("https://${state.host}").apply {
+                    port = protocol.defaultPort
+                    encodedPath = "/httpapi.asp?command=$cmd"
+                }.build()
+            ).status.isSuccess()
 
     companion object : KLogging() {
         val xml = XML.v1 { policy { ignoreUnknownChildren() } }
