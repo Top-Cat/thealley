@@ -1,5 +1,7 @@
 package uk.co.thomasc.thealley.devices.wiim
 
+import io.ktor.client.request.get
+import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -15,6 +17,7 @@ import uk.co.thomasc.thealley.devices.state.wiim.WiimState
 import uk.co.thomasc.thealley.devices.system.IAlleyEvent
 import uk.co.thomasc.thealley.devices.system.mqtt.MqttMessageEvent
 import uk.co.thomasc.thealley.devices.types.WiimConfig
+import uk.co.thomasc.thealley.insecureClient
 
 @Serializable
 data class UpnpUpdate(
@@ -51,7 +54,7 @@ class WiimDevice(id: Int, config: WiimConfig, state: WiimState, stateStore: ISta
                 val artist = if (hasMetadata) metadata?.item?.artist else state.artist
                 val track = if (hasMetadata) metadata?.item?.title else state.track
 
-                updateState(state.copy(state = newState, input = newInput, artist = artist, track = track))
+                updateState(state.copy(state = newState, input = newInput, artist = artist, track = track, host = msg.host))
 
                 bus.emit(WiimEvent(uuid, msg.name, newState, newInput))
             } catch (e: SerializationException) {
@@ -61,6 +64,10 @@ class WiimDevice(id: Int, config: WiimConfig, state: WiimState, stateStore: ISta
             }
         }
     }
+
+    suspend fun preset(id: Int) =
+        state.host != null &&
+            insecureClient.get("https://${state.host}/httpapi.asp?command=MCUKeyShortClick:$id").status.isSuccess()
 
     companion object : KLogging() {
         val xml = XML.v1 { policy { ignoreUnknownChildren() } }

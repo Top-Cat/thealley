@@ -10,5 +10,6 @@ data class WiimState(
     val state: TransportState = TransportState.STOPPED,
     val input: PlaybackStorageMedium = PlaybackStorageMedium.NONE,
     val track: String? = null,
-    val artist: String? = null
+    val artist: String? = null,
+    val host: String? = null
 ) : IAlleyState

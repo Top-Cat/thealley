@@ -19,7 +19,11 @@ import io.ktor.server.application.call
 import io.ktor.server.auth.parseAuthorizationHeader
 import io.ktor.server.response.respond
 import io.ktor.util.pipeline.PipelineContext
+import org.apache.http.conn.ssl.NoopHostnameVerifier
 import uk.co.thomasc.thealley.oauth.AlleyTokenStore
+import java.security.cert.X509Certificate
+import javax.net.ssl.SSLContext
+import javax.net.ssl.X509TrustManager
 
 private fun <T : HttpClientEngineConfig> setupClient(factory: HttpClientEngineFactory<T>, block: HttpClientConfig<T>.() -> Unit = {}) = HttpClient(factory) {
     install(HttpTimeout)
@@ -62,5 +66,18 @@ val websocketClient = setupClient(CIO) {
     install(WebSockets) {
         contentConverter = KotlinxWebsocketSerializationConverter(alleyJson)
         pingInterval = 20_000
+    }
+}
+
+val trustAll = object : X509TrustManager {
+    override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
+    override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
+    override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+}
+
+val insecureClient = setupClient {
+    engine {
+        sslContext = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustAll), null) }
+        customizeClient { setSSLHostnameVerifier(NoopHostnameVerifier.INSTANCE) }
     }
 }

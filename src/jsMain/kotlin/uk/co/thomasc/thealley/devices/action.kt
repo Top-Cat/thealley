@@ -16,9 +16,11 @@ import uk.co.thomasc.thealley.devices.system.conditional.actions.IConditionActio
 import uk.co.thomasc.thealley.devices.system.conditional.actions.OnkyoConditionAction
 import uk.co.thomasc.thealley.devices.system.conditional.actions.RelayConditionAction
 import uk.co.thomasc.thealley.devices.system.conditional.actions.SceneConditionAction
+import uk.co.thomasc.thealley.devices.system.conditional.actions.WiimConditionAction
 import uk.co.thomasc.thealley.devices.types.IAlleyRelayConfig
 import uk.co.thomasc.thealley.devices.types.OnkyoConfig
 import uk.co.thomasc.thealley.devices.types.SceneConfig
+import uk.co.thomasc.thealley.devices.types.WiimConfig
 
 external interface ConditionActionEditorProps : Props {
     var fieldName: String
@@ -109,6 +111,28 @@ val conditionActionEditor = fc<ConditionActionEditorProps> { props ->
                     attrs.onChangeFunction = { ev ->
                         val raw = (ev.currentTarget as HTMLInputElement).value.toIntOrNull()
                         props.updateAction(action.copy(volume = if (raw == 0) null else raw))
+                    }
+                }
+            }
+        is WiimConditionAction ->
+            div {
+                devicePicker {
+                    attrs.fieldName = props.fieldName
+                    attrs.deviceLookup = props.deviceLookup.filter {
+                        it.value.config is WiimConfig
+                    }
+                    attrs.deviceIds = listOf(action.deviceId)
+                    attrs.updateDeviceIds = {
+                        props.updateAction(action.copy(deviceId = it.first()))
+                    }
+                    attrs.changeSize = false
+                }
+                input(InputType.number) {
+                    attrs.id = "wiim-preset-${props.fieldName}"
+                    attrs.defaultValue = "${action.preset ?: 0}"
+                    attrs.onChangeFunction = { ev ->
+                        val raw = (ev.currentTarget as HTMLInputElement).value.toIntOrNull()
+                        props.updateAction(action.copy(preset = raw))
                     }
                 }
             }

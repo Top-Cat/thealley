@@ -20,6 +20,7 @@ import uk.co.thomasc.thealley.devices.system.conditional.conditions.RelayConditi
 import uk.co.thomasc.thealley.devices.system.conditional.conditions.SunCondition
 import uk.co.thomasc.thealley.devices.system.conditional.conditions.TexecomAreaCondition
 import uk.co.thomasc.thealley.devices.system.conditional.conditions.TexecomZoneCondition
+import uk.co.thomasc.thealley.devices.system.conditional.conditions.TimeCondition
 import uk.co.thomasc.thealley.devices.system.conditional.conditions.WiimCondition
 import uk.co.thomasc.thealley.devices.types.IAlleyLuxConfig
 import uk.co.thomasc.thealley.devices.types.IAlleyRelayConfig
@@ -187,6 +188,10 @@ val conditionEditor = fc<ConditionEditorProps> { props ->
                         }
                     }
                 }
+            }
+        is TimeCondition ->
+            div {
+                +"TODO: Time Condition"
             }
         null ->
             div {

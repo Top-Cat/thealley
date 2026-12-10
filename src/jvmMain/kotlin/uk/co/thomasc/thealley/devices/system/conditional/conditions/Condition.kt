@@ -25,4 +25,5 @@ fun ICondition.handler() = when (this) {
     is TexecomAreaCondition -> TexecomAreaConditionHandler(this)
     is TexecomZoneCondition -> TexecomZoneConditionHandler(this)
     is WiimCondition -> WiimConditionHandler(this)
+    is TimeCondition -> TimeConditionHandler(this)
 }
